@@ -6,7 +6,12 @@ import path from "path";
 
 dotenv.config();
 
-const caPath = path.resolve(__dirname, "../../ca.pem");
+const ca = process.env.DB_CA_CERT_BASE64
+  ? Buffer.from(process.env.DB_CA_CERT_BASE64, "base64").toString("utf8")
+  : fs.readFileSync(
+      path.resolve(process.cwd(), "ca.pem"),
+      "utf8"
+    );
 
 const db = mysql.createPool({
   host: process.env.DB_HOST,
@@ -16,7 +21,7 @@ const db = mysql.createPool({
   port: Number(process.env.DB_PORT) || 3306,
 
   ssl: {
-    ca: fs.readFileSync(caPath, "utf8"),
+    ca,
     rejectUnauthorized: true,
   },
 
