@@ -28,15 +28,17 @@ export const register = async (req: Request, res: Response) => {
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    await db.execute( 
+    await db.execute(
       "INSERT INTO users (username, email, password) VALUES (?, ?, ?)",
       [username, email, hashedPassword]
     );
-    
+
     return res.status(201).json({
       message: "Registrasi berhasil",
     });
   } catch (error) {
+    console.error("REGISTER ERROR:", error);
+
     return res.status(500).json({
       message: "Terjadi kesalahan pada server",
     });
@@ -78,17 +80,23 @@ export const login = async (req: Request, res: Response) => {
       });
     }
 
+    const jwtSecret = process.env.JWT_SECRET;
+
+    if (!jwtSecret) {
+      throw new Error("JWT_SECRET belum diatur");
+    }
+
     const token = jwt.sign(
       {
         id: user.id,
         email: user.email,
         role: user.role,
       },
-      process.env.JWT_SECRET as string,
+      jwtSecret,
       { expiresIn: "1d" }
     );
 
-    return res.json({
+    return res.status(200).json({
       message: "Login berhasil",
       token,
       user: {
@@ -99,6 +107,8 @@ export const login = async (req: Request, res: Response) => {
       },
     });
   } catch (error) {
+    console.error("LOGIN ERROR:", error);
+
     return res.status(500).json({
       message: "Terjadi kesalahan pada server",
     });
